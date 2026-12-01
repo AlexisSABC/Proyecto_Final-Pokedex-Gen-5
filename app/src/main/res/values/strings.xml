@@ -1,3 +1,25 @@
 <resources>
-    <string name="app_name">Pokedex - Generacion 5</string>
+    <string name="app_name">Pokédex - Generación 5</string>
+    <string name="app_subtitle">Región Unova (#494 Victini - #649 Genesect)</string>
+    <string name="explore_pokedex">Explorar Pokédex</string>
+    <string name="about_title">Acerca de</string>
+    <string name="search_placeholder">Buscar Pokémon por nombre</string>
+    <string name="no_pokemon_found">No se encontraron Pokémon</string>
+    <string name="no_pokemon_found_subtitle">Intenta con otro nombre o limpia la búsqueda.</string>
+    <string name="loading_pokemon">Cargando Pokemones...</string>
+    <string name="retry">Reintentar</string>
+    <string name="unknown_error">Error de conexión o de servidor.</string>
+    <string name="see_variants">Ver variantes</string>
+    <string name="select_variant">Seleccionar variante de %1$s</string>
+    <string name="choose_sprite">Elige cualquier sprite disponible</string>
+    <string name="available_pokeapi">Disponible en PokéAPI</string>
+    <string name="unavailable_pokeapi">Sin diferencia visual en PokéAPI</string>
+
+    <!-- Info Académica y Creadores -->
+    <string name="creator_names">-) Oscar Leyva Herrera\n-) Alexis Samaniego Aguilar</string>
+    <string name="subject_name">Programación de dispositivos móviles</string>
+    <string name="academic_group">Grupo 552</string>
+    <string name="app_version">1.0.0</string>
+    <string name="institution_info">Universidad Autónoma de Baja California\nFacultad de Ingeniería</string>
+    <string name="data_credits">Datos y sprites proporcionados por PokéAPI (https://pokeapi.co/).\nReferencia del catálogo de Generación 5 basada en Pokédex Universal (Unova).\nPokémon y todos sus nombres e imágenes son marcas registradas de Nintendo, Game Freak y The Pokémon Company. Uso estrictamente con fines académicos.</string>
 </resources>

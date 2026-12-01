@@ -12,9 +12,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.example.pokedex_generacion5.Models.AboutBlockModel
 import com.example.pokedex_generacion5.Misc.UnovaBgDark
+import com.example.pokedex_generacion5.Models.AboutBlockModel
+import com.example.pokedex_generacion5.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -22,7 +24,7 @@ fun AboutScreen(onReturn: () -> Unit){
     Scaffold(
         containerColor = UnovaBgDark,
         topBar = {
-            PokeBar(title = "Acerca de", onReturn = onReturn)
+            PokeBar(title = stringResource(R.string.about_title), onReturn = onReturn)
         }
     ){ padding ->
         Column(
@@ -30,20 +32,20 @@ fun AboutScreen(onReturn: () -> Unit){
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ){
             AboutBlockModel(
-                title = "Pokédex Unova (Generación V)",
-                description = "Aplicación Android desarrollada en Kotlin y Jetpack Compose para explorar los 156 Pokémon de la región de Unova (#494 Victini al #649 Genesect), permite buscar por nombre, visualizar variantes y secuencias de imágenes, y calcular efectividad por tipo."
+                title = stringResource(R.string.app_name),
+                description = "Aplicación Android desarrollada en Kotlin y Jetpack Compose para explorar los 156 Pokémon de la 5ta generación (#494 Victini al #649 Genesect), permite buscar por nombre, visualizar variantes y secuencias de imágenes, y calcular efectividad por tipo."
             )
             AboutBlockModel(
                 title = "Integrantes",
-                description = "-) Oscar Leyva Herrera \n-) Alexis Samaniego Aguilar"
+                description = stringResource(R.string.creator_names)
             )
             AboutBlockModel(
                 title = "Información académica",
-                description = "Universidad Autónoma de Baja California \nFacultad de Ingeniería \nAsignatura: Programación de dispositivos móviles\nVersión de la aplicación: 1.0.0"
+                description = "${stringResource(R.string.institution_info)}\nAsignatura: ${stringResource(R.string.subject_name)}\nGrupo: ${stringResource(R.string.academic_group)}\nVersión: ${stringResource(R.string.app_version)}"
             )
             AboutBlockModel(
                 title = "Créditos generales",
-                description = "Datos y sprites proporcionados por PokéAPI (https://pokeapi.co/).\nReferencia del catálogo de Generación 5 basada en Pokédex Universal (Unova).\nPokémon y todos sus nombres e imágenes son marcas registradas de Nintendo, Game Freak y The Pokémon Company. Uso estrictamente con fines académico."
+                description = stringResource(R.string.data_credits)
             )
             Spacer(modifier = Modifier.height(10.dp))
         }

@@ -5,10 +5,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -16,7 +16,11 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.pokedex_generacion5.Misc.PokedexUnovaTheme
 import com.example.pokedex_generacion5.Misc.Rutes
-import com.example.pokedex_generacion5.Screens.*
+import com.example.pokedex_generacion5.Screens.AboutScreen
+import com.example.pokedex_generacion5.Screens.CatalogScreen
+import com.example.pokedex_generacion5.Screens.DetailScreen
+import com.example.pokedex_generacion5.Screens.StartScreen
+import com.example.pokedex_generacion5.ViewModel.PokemonViewModel
 
 class MainActivity : ComponentActivity(){
     override fun onCreate(savedInstanceState: Bundle?){
@@ -31,9 +35,13 @@ class MainActivity : ComponentActivity(){
 }
 
 @Composable
-fun PokedexNavegation(){
+fun PokedexNavegation(
+    pokemonViewModel: PokemonViewModel = viewModel()
+){
     val navController = rememberNavController()
-    var searchText by rememberSaveable { mutableStateOf("") }
+    val catalogState by pokemonViewModel.catalogState.collectAsState()
+    val detailState by pokemonViewModel.detailState.collectAsState()
+    val searchText by pokemonViewModel.searchText.collectAsState()
 
     NavHost(navController = navController, startDestination = Rutes.Start.rute){
         // Pantalla de inicio
@@ -48,13 +56,13 @@ fun PokedexNavegation(){
             )
         }
 
-        // Catalogo de Pokemon
+        // Catálogo de Pokémon
         composable(Rutes.Catalog.rute){
             CatalogScreen(
+                catalogState = catalogState,
                 searchText = searchText,
-                onSearchTextChange = {
-                    searchText = it
-                },
+                onSearchTextChange = { pokemonViewModel.onSearchTextChange(it) },
+                onRetry = { pokemonViewModel.loadCatalog() },
                 onPokemonClick = { apiName ->
                     navController.navigate(Rutes.Detail.createRute(apiName))
                 },
@@ -67,15 +75,20 @@ fun PokedexNavegation(){
             )
         }
 
-        // Detalles del Pokemon
+        // Detalles del Pokémon
         composable(
             route = Rutes.Detail.rute,
             arguments = listOf(navArgument("pokemonName") { type = NavType.StringType })
-        ){
-            backStackEntry -> val nombre = backStackEntry.arguments?.getString("pokemonName") ?: "victini"
+        ){ backStackEntry ->
+            val nombre = backStackEntry.arguments?.getString("pokemonName") ?: "victini"
+
+            LaunchedEffect(nombre) {
+                pokemonViewModel.loadPokemonDetail(nombre)
+            }
 
             DetailScreen(
-                pokemonApiName = nombre,
+                detailState = detailState,
+                onRetry = { pokemonViewModel.loadPokemonDetail(nombre) },
                 onReturn = {
                     navController.popBackStack()
                 },

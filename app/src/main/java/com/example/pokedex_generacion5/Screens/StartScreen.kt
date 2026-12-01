@@ -57,7 +57,7 @@ fun StartScreen(onExplore: () -> Unit, onAbout: () -> Unit){
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            PokeBar(title = "Pokédex - Unova", showLogo = true, containerColor = Color.Transparent, onAbout = onAbout)
+            PokeBar(title = "Pokédex", showLogo = true, containerColor = Color.Transparent, onAbout = onAbout)
         }
     ){ padding ->
         Box(modifier = Modifier.fillMaxSize().background(UnovaBgDark).padding(padding)){
@@ -92,7 +92,7 @@ fun StartScreen(onExplore: () -> Unit, onAbout: () -> Unit){
                     Spacer(modifier = Modifier.height(18.dp))
 
                     Text(
-                        text = "Generación 5 - Región Unova",
+                        text = "Generación 5 Black & White",
                         color = UnovaAccentCyan,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
@@ -105,7 +105,7 @@ fun StartScreen(onExplore: () -> Unit, onAbout: () -> Unit){
                     )
 
                     Spacer(modifier = Modifier.height(14.dp))
-                    Text(text = "Pokédex Unova", color = UnovaTextPrimary, fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+                    Text(text = "Pokédex", color = UnovaTextPrimary, fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
                     Spacer(modifier = Modifier.height(10.dp))
 
                     Text(

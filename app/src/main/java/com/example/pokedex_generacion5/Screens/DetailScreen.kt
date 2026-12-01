@@ -38,25 +38,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.pokedex_generacion5.Animated.AnimatedPokemonImages
+import com.example.pokedex_generacion5.Animated.AnimatedStatisticsBar
+import com.example.pokedex_generacion5.Animated.PokemonTypeChip
+import com.example.pokedex_generacion5.Animated.SpritesSecuency
 import com.example.pokedex_generacion5.Data.PokemonFullDetails
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import com.example.pokedex_generacion5.Animated.*
 import com.example.pokedex_generacion5.Data.Variants
-import com.example.pokedex_generacion5.Models.MetricsCard
-import com.example.pokedex_generacion5.Models.SectionCard
-import com.example.pokedex_generacion5.Models.EffectivenessCard
 import com.example.pokedex_generacion5.Misc.UnovaAccentRed
 import com.example.pokedex_generacion5.Misc.UnovaBgDark
 import com.example.pokedex_generacion5.Misc.UnovaSurface
@@ -64,31 +62,46 @@ import com.example.pokedex_generacion5.Misc.UnovaSurfaceElevated
 import com.example.pokedex_generacion5.Misc.UnovaTextPrimary
 import com.example.pokedex_generacion5.Misc.UnovaTextSecondary
 import com.example.pokedex_generacion5.Misc.colorByType
+import com.example.pokedex_generacion5.Models.EffectivenessCard
+import com.example.pokedex_generacion5.Models.MetricsCard
+import com.example.pokedex_generacion5.Models.SectionCard
+import com.example.pokedex_generacion5.R
+import com.example.pokedex_generacion5.Repository.UiState
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun DetailScreen(pokemonApiName: String, onReturn: () -> Unit, onAbout: () -> Unit){
-    var detail by remember { mutableStateOf<PokemonFullDetails?>(null) }
-    var loading by remember { mutableStateOf(true) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-
-    // Estado de imagen active, al abrir siempre inicia con front_default (Predeterminada)
+fun DetailScreen(
+    detailState: UiState<PokemonFullDetails>,
+    onRetry: () -> Unit,
+    onReturn: () -> Unit,
+    onAbout: () -> Unit
+){
     var imageActivateURL by remember { mutableStateOf<String?>(null) }
     var activeImageTag by remember { mutableStateOf(Variants.PREDETERMINADA.tagType) }
     var showVariantSelector by remember { mutableStateOf(false) }
 
-    // Estado para la secuency animada de imágenes de PokéAPI
     var playingSecuence by remember { mutableStateOf(false) }
     var secuencyIndex by remember { mutableIntStateOf(0) }
 
-    val mainColor = detail?.types?.firstOrNull()?.let { colorByType(it) } ?: UnovaAccentRed
+    val pokemon = (detailState as? UiState.Success)?.data
+    val mainColor = pokemon?.types?.firstOrNull()?.let { colorByType(it) } ?: UnovaAccentRed
 
-    // Reproduccion automatica de la secuencia de sprites de PokeAPI
-    LaunchedEffect(playingSecuence, detail){
-        val frames = detail?.imageSecuency.orEmpty()
-        if(playingSecuence && frames.isNotEmpty()){
-            while(playingSecuence){
+    // Inicializar la imagen cuando se cargue el Pokémon
+    LaunchedEffect(pokemon) {
+        if (pokemon != null) {
+            imageActivateURL = pokemon.variants[Variants.PREDETERMINADA]
+                ?: pokemon.imageSecuency.firstOrNull()?.url
+            activeImageTag = Variants.PREDETERMINADA.tagType
+        }
+    }
+
+    // Reproducción automática de la secuencia de sprites
+    LaunchedEffect(playingSecuence, pokemon) {
+        val frames = pokemon?.imageSecuency.orEmpty()
+        if (playingSecuence && frames.isNotEmpty()) {
+            while (playingSecuence) {
                 val frame = frames[secuencyIndex % frames.size]
                 imageActivateURL = frame.url
                 activeImageTag = frame.tagType
@@ -102,38 +115,38 @@ fun DetailScreen(pokemonApiName: String, onReturn: () -> Unit, onAbout: () -> Un
         containerColor = UnovaBgDark,
         topBar = {
             PokeBar(
-                title = detail?.let { "${it.shownName}  #${it.id}" } ?: "Detalle Pokémon",
+                title = pokemon?.let { "${it.shownName}  #${it.id}" } ?: "Detalle Pokémon",
                 containerColor = mainColor.copy(alpha = 0.25f),
                 onReturn = onReturn,
                 onAbout = onAbout
             )
         }
     ){ padding ->
-        when {
-            loading -> {
+        when (detailState) {
+            is UiState.Loading -> {
                 Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center){
                     CircularProgressIndicator(color = mainColor)
                 }
             }
 
-            (errorMessage != null) -> {
+            is UiState.Error -> {
                 Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center){
-                    Column(horizontalAlignment = Alignment.CenterHorizontally){
-                        Text(text = errorMessage ?: "Error", color = UnovaAccentRed)
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Button(onClick = { /* Cargar detalles */ }) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)){
+                        Text(text = detailState.message, color = UnovaAccentRed, fontWeight = FontWeight.Medium)
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Button(onClick = onRetry, colors = ButtonDefaults.buttonColors(containerColor = UnovaAccentRed)) {
                             Icon(Icons.Rounded.Refresh, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Reintentar")
+                            Text(stringResource(R.string.retry))
                         }
                     }
                 }
             }
 
-            (detail != null) -> {
-                val pokemon = detail!!
+            is UiState.Success -> {
+                val currentPokemon = detailState.data
                 Column(modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())){
-                    // Cabecera visual con degradado del tipo, imagen animada y boton "Ver variantes"
+                    // Cabecera visual con degradado del tipo, imagen animada y botón "Ver variantes"
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -146,21 +159,21 @@ fun DetailScreen(pokemonApiName: String, onReturn: () -> Unit, onAbout: () -> Un
                                 imageURL = imageActivateURL,
                                 actualTag = activeImageTag,
                                 colorAcent = mainColor,
-                                pokeName = pokemon.shownName
+                                pokeName = currentPokemon.shownName
                             )
 
                             Spacer(modifier = Modifier.height(14.dp))
 
-                            // Tipos del Pokemon
+                            // Tipos del Pokémon
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)){
-                                pokemon.types.forEach { type ->
+                                currentPokemon.types.forEach { type ->
                                     PokemonTypeChip(type = type)
                                 }
                             }
 
                             Spacer(modifier = Modifier.height(14.dp))
 
-                            // Boton Ver variantes
+                            // Botón Ver variantes
                             Button(
                                 onClick = { showVariantSelector = true },
                                 shape = RoundedCornerShape(14.dp),
@@ -168,17 +181,17 @@ fun DetailScreen(pokemonApiName: String, onReturn: () -> Unit, onAbout: () -> Un
                             ){
                                 Icon(imageVector = Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text(text = "Ver variantes", fontWeight = FontWeight.Bold, color = Color.White)
+                                Text(text = stringResource(R.string.see_variants), fontWeight = FontWeight.Bold, color = Color.White)
                             }
                         }
                     }
 
                     // Contenido principal de la ficha de datos
                     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)){
-                        // Secuencia interactiva de imagenes de PokéAPI
-                        if(pokemon.imageSecuency.isNotEmpty()){
+                        // Secuencia interactiva de imágenes de PokéAPI
+                        if (currentPokemon.imageSecuency.isNotEmpty()) {
                             SpritesSecuency(
-                                secuency = pokemon.imageSecuency,
+                                secuency = currentPokemon.imageSecuency,
                                 activeURL = imageActivateURL,
                                 playing = playingSecuence,
                                 colorAcent = mainColor,
@@ -186,43 +199,43 @@ fun DetailScreen(pokemonApiName: String, onReturn: () -> Unit, onAbout: () -> Un
                                 onSelectedFrame = { index ->
                                     playingSecuence = false
                                     secuencyIndex = index
-                                    val frame = pokemon.imageSecuency[index]
+                                    val frame = currentPokemon.imageSecuency[index]
                                     imageActivateURL = frame.url
                                     activeImageTag = frame.tagType
                                 }
                             )
                         }
 
-                        // Seccion de Datos generales
+                        // Sección de Datos generales
                         SectionCard(title = "Datos generales"){
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)){
                                 MetricsCard(
                                     icon = Icons.Rounded.Height,
                                     title = "Altura",
-                                    value = "${"%.1f".format(pokemon.heightMts)} m",
+                                    value = "${"%.1f".format(currentPokemon.heightMts)} m",
                                     color = mainColor,
                                     modifier = Modifier.weight(1f)
                                 )
                                 MetricsCard(
                                     icon = Icons.Rounded.Scale,
                                     title = "Peso",
-                                    value = "${"%.1f".format(pokemon.weightKgs)} kg",
+                                    value = "${"%.1f".format(currentPokemon.weightKgs)} kg",
                                     color = mainColor,
                                     modifier = Modifier.weight(1f)
                                 )
                             }
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
-                                text = "Número de Pokédex Nacional: #${pokemon.id}",
+                                text = "Número de Pokédex Nacional: #${currentPokemon.id}",
                                 color = UnovaTextSecondary,
                                 fontSize = 13.sp
                             )
                         }
 
-                        // Seccion de Estadisticas base
-                        val totalStats = pokemon.statistics.sumOf { it.value }
+                        // Sección de Estadísticas base
+                        val totalStats = currentPokemon.statistics.sumOf { it.value }
                         SectionCard(title = "Estadísticas base (Total: $totalStats)") {
-                            pokemon.statistics.forEach { stat ->
+                            currentPokemon.statistics.forEach { stat ->
                                 AnimatedStatisticsBar(
                                     tagType = stat.tagType,
                                     value = stat.value,
@@ -231,58 +244,65 @@ fun DetailScreen(pokemonApiName: String, onReturn: () -> Unit, onAbout: () -> Un
                             }
                         }
 
-                        // Seccion de Efectividad por tipo (Debilidades)
+                        // Sección de Efectividad por tipo (Debilidades)
                         SectionCard(title = "Efectividad por tipo - Debilidades"){
                             EffectivenessCard(
                                 title = "Daño x2 / x4",
                                 emptyText = "Sin debilidades",
                                 titleColor = Color(0xFFF87171),
-                                existContent = pokemon.effectiveness.weakness.isNotEmpty()
+                                existContent = currentPokemon.effectiveness.weakness.isNotEmpty()
                             ){
-                                pokemon.effectiveness.weakness.forEach{ item ->
-                                    PokemonTypeChip(type = item.type, multiplier = /* Multiplicador de pokemon */)
+                                currentPokemon.effectiveness.weakness.forEach { item ->
+                                    PokemonTypeChip(
+                                        type = item.type,
+                                        multiplier = if (item.multiplier % 1.0 == 0.0) "x${item.multiplier.toInt()}" else "x${item.multiplier}"
+                                    )
                                 }
                             }
                         }
 
-                        // Seccion de Efectividad por tipo (Resistencias)
+                        // Sección de Efectividad por tipo (Resistencias)
                         SectionCard(title = "Efectividad por tipo - Resistencias"){
                             EffectivenessCard(
                                 title = "Daño x0.5 / x0.25",
                                 emptyText = "Sin resistencias",
                                 titleColor = Color(0xFF4ADE80),
-                                existContent = pokemon.effectiveness.resistances.isNotEmpty()
+                                existContent = currentPokemon.effectiveness.resistances.isNotEmpty()
                             ){
-                                pokemon.effectiveness.resistances.forEach { item ->
-                                    PokemonTypeChip(type = item.type, multiplier = /* Multiplicador de pokemon */)
+                                currentPokemon.effectiveness.resistances.forEach { item ->
+                                    PokemonTypeChip(
+                                        type = item.type,
+                                        multiplier = if (item.multiplier % 1.0 == 0.0) "x${item.multiplier.toInt()}" else "x${item.multiplier}"
+                                    )
                                 }
                             }
-
                         }
 
-                        // Seccion de Efectividad por tipo (Inmunidades)
+                        // Sección de Efectividad por tipo (Inmunidades)
                         SectionCard(title = "Efectividad por tipo - Inmunidades"){
                             EffectivenessCard(
-                                title = "x0",
+                                title = "Inmune a (x0)",
                                 emptyText = "Ninguna inmunidad",
                                 titleColor = Color(0xFF38BDF8),
-                                existContent = pokemon.effectiveness.immunities.isNotEmpty()
+                                existContent = currentPokemon.effectiveness.immunities.isNotEmpty()
                             ){
-                                pokemon.effectiveness.immunities.forEach { item ->
+                                currentPokemon.effectiveness.immunities.forEach { item ->
                                     PokemonTypeChip(type = item.type, multiplier = "x0")
                                 }
                             }
                         }
 
-                        // Seccion de Efectividad por tipo (Fortalezas)
+                        // Sección de Efectividad por tipo (Fortalezas)
                         SectionCard(title = "Efectividad por tipo - Fortalezas"){
                             EffectivenessCard(
                                 title = "Supereficaz contra",
-                                emptyText = "Sin ventajas directas por tipo",
+                                emptyText = "Ninguna fortaleza directa por tipo",
                                 titleColor = Color(0xFFFACC15),
-                                existContent = pokemon.effectiveness.strengths.isNotEmpty()
+                                existContent = currentPokemon.effectiveness.strengths.isNotEmpty()
                             ){
-                                pokemon.effectiveness.strengths.forEach { tipoFuerte -> PokemonTypeChip(type = tipoFuerte) }
+                                currentPokemon.effectiveness.strengths.forEach { tipoFuerte ->
+                                    PokemonTypeChip(type = tipoFuerte)
+                                }
                             }
                         }
 
@@ -291,18 +311,26 @@ fun DetailScreen(pokemonApiName: String, onReturn: () -> Unit, onAbout: () -> Un
                 }
 
                 // BottomSheet para el selector "Ver variantes"
-                if(showVariantSelector){
-                    ModalBottomSheet(onDismissRequest = { showVariantSelector = false }, containerColor = UnovaSurface){
+                if (showVariantSelector) {
+                    ModalBottomSheet(
+                        onDismissRequest = { showVariantSelector = false },
+                        containerColor = UnovaSurface
+                    ){
                         Column(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ){
-                            Text(text = "Seleccionar variante de ${pokemon.shownName}", color = UnovaTextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                            Text(text = "Elige cualquier sprite disponible", color = UnovaTextSecondary, fontSize = 13.sp)
+                            Text(
+                                text = stringResource(R.string.select_variant, currentPokemon.shownName),
+                                color = UnovaTextPrimary,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(text = stringResource(R.string.choose_sprite), color = UnovaTextSecondary, fontSize = 13.sp)
                             Spacer(modifier = Modifier.height(4.dp))
 
                             Variants.entries.forEach { variant ->
-                                val variantURL = pokemon.variants[variant]
+                                val variantURL = currentPokemon.variants[variant]
                                 val available = !variantURL.isNullOrBlank()
                                 val active = variantURL != null && variantURL == imageActivateURL
 
@@ -331,15 +359,15 @@ fun DetailScreen(pokemonApiName: String, onReturn: () -> Unit, onAbout: () -> Un
                                         .padding(12.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ){
-                                    if(available){
+                                    if (available) {
                                         AsyncImage(model = variantURL, contentDescription = variant.tagType, modifier = Modifier.size(54.dp))
-                                    }else{
+                                    } else {
                                         Box(modifier = Modifier.size(54.dp), contentAlignment = Alignment.Center){
                                             Text("N/A", color = UnovaTextSecondary, fontSize = 12.sp)
                                         }
                                     }
                                     Spacer(modifier = Modifier.width(14.dp))
-                                    Column{
+                                    Column {
                                         Text(
                                             text = variant.tagType,
                                             color = if (available) UnovaTextPrimary else UnovaTextSecondary,
@@ -347,7 +375,7 @@ fun DetailScreen(pokemonApiName: String, onReturn: () -> Unit, onAbout: () -> Un
                                             fontSize = 15.sp
                                         )
                                         Text(
-                                            text = if (available) "Disponible en PokéAPI" else "Sin diferencia visual en PokéAPI",
+                                            text = if (available) stringResource(R.string.available_pokeapi) else stringResource(R.string.unavailable_pokeapi),
                                             color = UnovaTextSecondary,
                                             fontSize = 12.sp
                                         )
